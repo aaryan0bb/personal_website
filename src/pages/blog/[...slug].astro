@@ -48,6 +48,23 @@ const date = post.data.pubDate.toISOString().slice(0, 10);
   .prose :global(blockquote p){margin:0}
   .prose :global(img){max-width:100%;height:auto}
   .prose :global(ul),.prose :global(ol){padding-left:1.4em;margin:0 0 1.1em}
+  .prose :global(strong){font-weight:600}
+  /* tables: number-friendly, and they scroll sideways on a phone instead of breaking the page */
+  .prose :global(table){display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:1.4em 0 1.6em;font-family:var(--mono);font-size:14.5px;line-height:1.45}
+  .prose :global(th),.prose :global(td){text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--m-line) 25%,transparent)}
+  .prose :global(th){font-weight:700;border-bottom:1.5px solid var(--m-line);white-space:nowrap}
+  .prose :global(td:last-child),.prose :global(th:last-child){padding-right:0}
+  /* figures: picture with a small caption, either <figure>/<figcaption> or an image followed by an italic line */
+  .prose :global(figure){margin:1.8em 0}
+  .prose :global(figure img),.prose :global(p > img){display:block;border:1px solid color-mix(in srgb,var(--m-line) 35%,transparent)}
+  .prose :global(figcaption),.prose :global(p:has(> img) + p > em:only-child){display:block;font-family:var(--mono);font-size:13px;line-height:1.45;opacity:.75;margin-top:8px;font-style:normal}
+  /* footnotes, used for sources and credits */
+  .prose :global(sup a){text-decoration:none;font-family:var(--mono);font-size:.7em;padding:0 1px;color:var(--m-ink)}
+  .prose :global(.footnotes){margin-top:2.6em;padding-top:1em;border-top:1px solid color-mix(in srgb,var(--m-line) 30%,transparent);font-size:15.5px;line-height:1.55;opacity:.85}
+  .prose :global(.footnotes ol){padding-left:1.2em}
+  .prose :global(.sr-only){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .prose :global(hr){border:0;text-align:center;margin:2.2em 0}
+  .prose :global(hr)::after{content:"· · ·";letter-spacing:.5em;opacity:.6}
   .back{font-family:var(--ui);font-size:14px;margin:40px 0 0}
   .back a{text-decoration:none;border-bottom:1px solid currentColor}
   @media (max-width:600px){
