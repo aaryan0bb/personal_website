@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import TopBar from "../../components/TopBar.astro";
 import Footer from "../../components/Footer.astro";
@@ -20,6 +21,7 @@ const date = post.data.pubDate.toISOString().slice(0, 10);
       <p class="date">{date}</p>
       <h1>{post.data.title}</h1>
       <p class="lede">{post.data.description}</p>
+      {post.data.cover && <Image class="cover" src={post.data.cover} alt={post.data.coverAlt} width={1360} />}
       <div class="prose"><Content /></div>
       <p class="back"><a href={u("/blog/")}>← All posts</a></p>
     </article>
@@ -31,6 +33,7 @@ const date = post.data.pubDate.toISOString().slice(0, 10);
   .page{max-width:760px;margin:0 auto;padding:44px 48px 48px}
   .date{font-family:var(--mono);font-size:13px;margin:0 0 12px;opacity:.7}
   h1{font-family:var(--serif-title);font-size:38px;line-height:1.15;font-weight:400;margin:0;text-wrap:balance}
+  .page :global(.cover){display:block;width:100%;height:auto;margin:28px 0 0;border:1px solid var(--m-line)}
   .lede{font-family:var(--serif);font-size:20px;line-height:1.5;margin:14px 0 0;opacity:.7}
   .prose{font-family:var(--serif);font-size:19px;line-height:1.65;max-width:68ch;margin-top:32px;overflow-wrap:break-word}
   .prose :global(h2),.prose :global(h3){font-family:var(--serif-title);font-weight:400;line-height:1.25;text-wrap:balance}
