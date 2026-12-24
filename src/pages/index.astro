@@ -1,0 +1,47 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/desktop.css";
+import { SITE } from "../site.config";
+import { getCollection } from "astro:content";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const posts = (await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 4)
+  .map((p) => ({ title: p.data.title, date: p.data.pubDate.toISOString().slice(0, 10), url: `${base}/blog/${p.id}/` }));
+const cfg = { site: SITE, posts, base };
+---
+<Base bodyClass="home">
+  <h1 class="sr">{SITE.name}</h1>
+  <nav class="sr" aria-label="Links">
+    <a href={`${base}/blog/`}>Blog</a> <a href={`mailto:${SITE.email}`}>Email</a> <a href={SITE.linkedin}>LinkedIn</a> <a href={SITE.github}>GitHub</a>
+  </nav>
+  <noscript>
+    <div class="nojs card"><h1>{SITE.name}</h1><p>{SITE.tagline}. {SITE.city}.</p>
+      <p><a href={`${base}/blog/`}>Blog</a> · <a href={`mailto:${SITE.email}`}>{SITE.email}</a> · <a href={SITE.linkedin}>LinkedIn</a> · <a href={SITE.github}>GitHub</a></p></div>
+  </noscript>
+  <div class="mac" id="mac" aria-label="Desktop">
+    <div class="menubar">
+      <span id="logo" aria-hidden="true"></span>
+      <span class="dim hide-sm">File</span><span class="dim hide-sm">Edit</span>
+      <span style="position:relative"><button class="mi" id="special" aria-haspopup="true" aria-expanded="false">Special</button><div class="drop" id="drop" hidden></div></span>
+      <span class="sp"><button class="mi" id="quietbtn" title="Turn off sound and motion">Quiet</button><button id="snd" aria-label="Sound"></button><span id="clock"></span></span>
+    </div>
+    <div class="widgets" id="widgets">
+      <div class="wg"><b>Delhi</b><div><span class="big" id="wtime"></span><br /><span id="wweather">&nbsp;</span></div></div>
+      <div class="wg"><b>Now building</b><div>{SITE.widgets.building}</div></div>
+      <div class="wg"><b>Ship log</b><div set:html={SITE.widgets.shipLog.join("<br />")}></div></div>
+    </div>
+    <canvas id="bg" aria-hidden="true"></canvas>
+    <div class="icons" id="icons"></div>
+    <button class="icon trash" data-icon="trash" id="trash" aria-label="Trash"></button>
+    <div class="sticky" id="sticky">{SITE.sticky}</div>
+    <div class="layer" id="layer"></div>
+    <div class="pet" id="pet" aria-hidden="true"></div>
+    <div class="boot" id="boot" hidden><div class="bx"><span id="bootglyph"></span><span>Aaryan OS</span><div class="bar"><i id="bootbar"></i></div></div></div>
+  </div>
+  <script type="application/json" id="cfg" set:html={JSON.stringify(cfg)}></script>
+  <script>
+    import "../scripts/desktop.js";
+  </script>
+</Base>
