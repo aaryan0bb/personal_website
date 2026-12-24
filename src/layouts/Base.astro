@@ -30,6 +30,8 @@ const ogImage = new URL(u("/og.png"), Astro.site ?? SITE.url).toString();
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Inconsolata:wght@400;600;700&family=Young+Serif&family=Caveat:wght@500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
     <script is:inline>
+      // Always use https on the real domain (a fallback in case the host has not redirected yet).
+      if (location.protocol === "http:" && /aaryangoyal\.com$/.test(location.hostname)) location.replace("https://" + location.host + location.pathname + location.search + location.hash);
       // Apply the visitor's chosen preset before first paint, so there is no colour flash.
       try { var p = localStorage.getItem("ag-preset"); if (p) document.documentElement.dataset.preset = p; } catch (e) {}
     </script>
