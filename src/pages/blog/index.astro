@@ -5,114 +5,186 @@ import Base from "../../layouts/Base.astro";
 import TopBar from "../../components/TopBar.astro";
 import Footer from "../../components/Footer.astro";
 import { u } from "../../lib/url";
+import { patternArt } from "../../lib/art";
 
+// Three views of the same posts, switchable like a Finder window: List (Cecilia), Cards (Maggie), Pinboard (index cards).
 const posts = (await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft))
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
-// Cecilia-style categories: every tag with its count, most used first.
+const mins = (body?: string) => Math.max(1, Math.round((body ?? "").split(/\s+/).filter(Boolean).length / 230));
 const counts = new Map<string, number>();
 for (const p of posts) for (const t of p.data.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
 const categories = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const tilt = [-2.2, 1.6, -1.1, 2.4, -1.8, 1.2, -0.8];
+const sub = "Notes on building RL environments, training recipes, and whatever I am learning.";
 ---
-<Base title="Blog" description="Notes on building RL environments, training recipes, and whatever I am learning.">
+<Base title="Blog" description={sub}>
+  <script is:inline slot="head">
+    try { var v = localStorage.getItem("ag-blogview"); if (v) document.documentElement.dataset.blogview = v; } catch (e) {}
+  </script>
   <TopBar />
   <main class="wrap">
-    <div class="card page">
-      <header>
+    <header class="head">
+      <div class="titles">
         <h1>Blog</h1>
-        <p class="sub">Notes on building RL environments, training recipes, and whatever I am learning.</p>
-      </header>
-      {posts.length === 0 ? (
-        <p class="empty">First post soon. Meanwhile, the <a href={u("/rss.xml")}>RSS feed</a> will tell you when it lands.</p>
-      ) : (
-        <div class="cols">
-          <ul class="list" id="list">
+        <p class="sub">{sub}</p>
+      </div>
+      {posts.length > 0 && (
+        <div class="views" role="group" aria-label="View">
+          <button data-view="list" title="List" aria-label="List view"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="0" y="1" width="8" height="1"/><rect x="0" y="3.5" width="8" height="1"/><rect x="0" y="6" width="8" height="1"/></svg><span>List</span></button>
+          <button data-view="cards" title="Cards" aria-label="Cards view"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="0" y="0" width="3.4" height="3.4"/><rect x="4.6" y="0" width="3.4" height="3.4"/><rect x="0" y="4.6" width="3.4" height="3.4"/><rect x="4.6" y="4.6" width="3.4" height="3.4"/></svg><span>Cards</span></button>
+          <button data-view="pins" title="Pinboard" aria-label="Pinboard view"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><rect x="1" y="1.5" width="6" height="5.5" fill="none" stroke="currentColor" stroke-width="1" transform="rotate(-8 4 4)"/><rect x="3" y="0.5" width="2" height="1.6"/></svg><span>Pinboard</span></button>
+        </div>
+      )}
+      {categories.length > 0 && (
+        <div class="chips" id="chips" aria-label="Categories">
+          <button class="chip on" data-tag="">All <span>{posts.length}</span></button>
+          {categories.map(([t, n]) => <button class="chip" data-tag={t}>{t} <span>{n}</span></button>)}
+        </div>
+      )}
+    </header>
+
+    {posts.length === 0 ? (
+      <div class="card taped empty"><p>First post soon. Meanwhile, the <a href={u("/rss.xml")}>RSS feed</a> will tell you when it lands.</p></div>
+    ) : (
+      <>
+        <!-- List view (Cecilia) -->
+        <section class="view v-list card taped" data-v="list">
+          <ul class="rows">
             {posts.map((p) => (
-              <li data-tags={p.data.tags.join("|")}>
+              <li class="item" data-tags={p.data.tags.join("|")}>
                 <div class="when"><time datetime={fmt(p.data.pubDate)}>{fmt(p.data.pubDate)}</time><span class="ago" data-date={fmt(p.data.pubDate)}></span></div>
                 <div class="what">
                   <a class="t" href={u(`/blog/${p.id}/`)}>{p.data.title}{p.data.draft ? " (draft)" : ""}</a>
                   <p class="d">{p.data.description}</p>
-                  {p.data.tags.length > 0 && (<ul class="tags">{p.data.tags.map((t) => <li>{t}</li>)}</ul>)}
+                  {p.data.tags.length > 0 && <ul class="tags">{p.data.tags.map((t) => <li>{t}</li>)}</ul>}
                 </div>
-                {p.data.cover && (
-                  <a class="thumb" href={u(`/blog/${p.id}/`)} tabindex="-1" aria-hidden="true">
-                    <Image src={p.data.cover} alt={p.data.coverAlt} width={320} />
-                  </a>
-                )}
+                {p.data.cover && <a class="thumb" href={u(`/blog/${p.id}/`)} tabindex="-1" aria-hidden="true"><Image src={p.data.cover} alt={p.data.coverAlt} width={320} /></a>}
               </li>
             ))}
           </ul>
-          {categories.length > 0 && (
-            <aside class="cats" aria-label="Categories">
-              <p class="ch">Categories</p>
-              <div class="chips" id="chips">
-                <button class="chip on" data-tag="">All <span>{posts.length}</span></button>
-                {categories.map(([t, n]) => <button class="chip" data-tag={t}>{t} <span>{n}</span></button>)}
+        </section>
+
+        <!-- Cards view (Maggie) -->
+        <section class="view v-cards" data-v="cards">
+          {posts.map((p) => (
+            <a class="item c card" href={u(`/blog/${p.id}/`)} data-tags={p.data.tags.join("|")}>
+              <div class="pic">{p.data.cover ? <Image src={p.data.cover} alt={p.data.coverAlt} width={640} /> : <Fragment set:html={patternArt(p.data.title)} />}</div>
+              <div class="tx">
+                <span class="t">{p.data.title}{p.data.draft ? " (draft)" : ""}</span>
+                <p class="d">{p.data.description}</p>
+                <span class="kind">{mins(p.body)} min read · <span class="ago" data-date={fmt(p.data.pubDate)}>{fmt(p.data.pubDate)}</span></span>
               </div>
-            </aside>
-          )}
-        </div>
-      )}
-    </div>
+            </a>
+          ))}
+        </section>
+
+        <!-- Pinboard view (index cards) -->
+        <section class="view v-pins" data-v="pins">
+          {posts.map((p, i) => (
+            <a class="item c card taped" href={u(`/blog/${p.id}/`)} data-tags={p.data.tags.join("|")} style={`--tilt:${tilt[i % tilt.length]}deg`}>
+              <span class="t">{p.data.title}{p.data.draft ? " (draft)" : ""}</span>
+              <p class="d">{p.data.description}</p>
+              <span class="stamp"><span>{p.data.tags[0] ?? ""}</span><span class="ago" data-date={fmt(p.data.pubDate)}>{fmt(p.data.pubDate)}</span></span>
+            </a>
+          ))}
+        </section>
+      </>
+    )}
   </main>
   <Footer />
 </Base>
 <script>
-  // Category filter (Cecilia) and soft relative dates (Maggie).
-  const chips = document.getElementById("chips");
-  chips?.addEventListener("click", (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".chip"); if (!b) return;
-    const tag = b.dataset.tag || "";
-    chips.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
-    document.querySelectorAll<HTMLElement>("#list > li").forEach((li) => { li.hidden = !!tag && !(li.dataset.tags || "").split("|").includes(tag); });
+  const root = document.documentElement;
+  const VIEWS = ["list", "cards", "pins"];
+  function setView(v: string, save = true) {
+    if (!VIEWS.includes(v)) v = "list";
+    root.dataset.blogview = v;
+    document.querySelectorAll<HTMLButtonElement>(".views button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+    if (save) { try { localStorage.setItem("ag-blogview", v); } catch (e) {} }
+  }
+  setView(root.dataset.blogview || "list", false);
+  document.querySelector(".views")?.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-view]"); if (b) setView(b.dataset.view!); });
+  // Categories filter all three views at once.
+  document.getElementById("chips")?.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".chip"); if (!b) return; const tag = b.dataset.tag || "";
+    document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === b));
+    document.querySelectorAll<HTMLElement>(".item").forEach((el) => { el.hidden = !!tag && !(el.dataset.tags || "").split("|").includes(tag); });
   });
-  const ago = (d: Date) => {
-    const days = Math.floor((Date.now() - d.getTime()) / 864e5);
-    if (days < 1) return "today"; if (days < 2) return "yesterday"; if (days < 14) return `${days} days ago`;
-    if (days < 60) return `${Math.floor(days / 7)} weeks ago`; if (days < 365) return `${Math.floor(days / 30)} months ago`;
-    const y = Math.floor(days / 365); return y === 1 ? "over a year ago" : `${y} years ago`;
-  };
+  // Soft relative dates.
+  const ago = (d: Date) => { const days = Math.floor((Date.now() - d.getTime()) / 864e5);
+    if (days < 1) return "today"; if (days < 2) return "yesterday"; if (days < 14) return `${days} days ago`; if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
+    if (days < 365) return `${Math.floor(days / 30)} months ago`; const y = Math.floor(days / 365); return y === 1 ? "over a year ago" : `${y} years ago`; };
   document.querySelectorAll<HTMLElement>(".ago").forEach((el) => { el.textContent = ago(new Date(el.dataset.date + "T00:00:00")); });
 </script>
 <style>
-  .wrap{padding:44px 16px 36px}
-  .page{max-width:980px;margin:0 auto;padding:44px 48px 48px}
-  h1{font-family:var(--serif-title);font-size:48px;line-height:1.1;font-weight:400;margin:0}
-  .sub{font-family:var(--serif);font-size:19px;margin:10px 0 0;opacity:.7}
-  .empty{font-family:var(--serif);font-size:19px;margin:36px 0 0}
-  .cols{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:40px;margin-top:32px;align-items:start}
-  .list{list-style:none;margin:0;padding:0}
-  .list > li{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:16px;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--m-line) 25%,transparent)}
+  .wrap{max-width:1060px;margin:0 auto;padding:40px 16px 40px}
+  .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 20px;align-items:end;margin-bottom:26px}
+  h1{font-family:var(--serif-title);font-size:52px;line-height:1.05;font-weight:400;margin:0}
+  .sub{font-family:var(--serif);font-size:19px;margin:8px 0 0;opacity:.72}
+  .views{display:flex;border:1px solid var(--m-line);border-radius:6px;overflow:hidden;background:var(--m-win)}
+  .views button{display:flex;align-items:center;gap:6px;border:0;background:none;color:var(--m-text);font:13px var(--ui);padding:6px 10px;cursor:pointer}
+  .views button + button{border-left:1px solid var(--m-line)}
+  .views button svg{width:12px;height:12px;fill:currentColor}
+  .views button[aria-pressed="true"]{background:var(--m-ink);color:var(--m-win)}
+  .chips{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+  .chip{font-family:var(--mono);font-size:12.5px;background:var(--m-win);color:var(--m-text);border:1px solid var(--m-line);border-radius:4px;padding:2px 8px;cursor:pointer}
+  .chip span{opacity:.6} .chip.on{background:var(--m-ink);color:var(--m-win)} .chip.on span{opacity:.8}
+  .empty{padding:36px 40px;font-family:var(--serif);font-size:19px}
+  .empty p{margin:0}
+  .t{font-family:var(--serif);font-size:20px;font-weight:500;text-decoration:none;color:inherit}
+  a.t:hover{text-decoration:underline;text-decoration-color:var(--m-ink)}
+  .d{font-family:var(--serif);font-size:16px;margin:4px 0 0;opacity:.75}
+  .ago{font-family:var(--mono)}
+
+  /* only the chosen view shows; list is the default */
+  .view{display:none}
+  :global(html:not([data-blogview])) .v-list, :global(html[data-blogview="list"]) .v-list{display:block}
+  :global(html[data-blogview="cards"]) .v-cards{display:grid}
+  :global(html[data-blogview="pins"]) .v-pins{display:grid}
+
+  /* List (Cecilia) */
+  .v-list{padding:14px 40px 24px}
+  .rows{list-style:none;margin:0;padding:0}
+  .rows > li{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:16px;padding:18px 0;border-top:1px solid color-mix(in srgb,var(--m-line) 25%,transparent)}
+  .rows > li:first-child{border-top:0}
   .when{display:flex;flex-direction:column;gap:2px;padding-top:5px}
   time{font-family:var(--mono);font-size:13px;opacity:.75}
-  .ago{font-family:var(--mono);font-size:11.5px;opacity:.5}
-  .t{font-family:var(--serif);font-size:20px;font-weight:500;text-decoration:none;border-bottom:1px solid transparent}
-  .t:hover{border-bottom-color:var(--m-ink)}
-  .d{font-family:var(--serif);font-size:16px;margin:4px 0 0;opacity:.75}
+  .when .ago{font-size:11.5px;opacity:.5}
   .tags{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
   .tags li{font-family:var(--mono);font-size:12px;padding:1px 8px;border:1px solid var(--m-line);border-radius:99px}
   .thumb{display:block;width:150px}
   .thumb :global(img){display:block;width:150px;height:96px;object-fit:cover;border:1px solid var(--m-line)}
-  .cats{position:sticky;top:20px}
-  .ch{font-family:var(--ui);font-size:13px;margin:0 0 10px;opacity:.75}
-  .chips{display:flex;flex-wrap:wrap;gap:6px}
-  .chip{font-family:var(--mono);font-size:12.5px;background:var(--m-win);color:var(--m-text);border:1px solid var(--m-line);border-radius:4px;padding:2px 8px;cursor:pointer}
-  .chip span{opacity:.6}
-  .chip.on{background:var(--m-ink);color:var(--m-win)}
-  .chip.on span{opacity:.8}
-  @media (max-width:860px){
-    .cols{grid-template-columns:1fr;gap:18px}
-    .cats{position:static;order:-1}
-    .list > li{grid-template-columns:100px minmax(0,1fr)}
+
+  /* Cards (Maggie) */
+  .v-cards{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:24px}
+  .v-cards .c{display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:transform .2s}
+  .v-cards .c:hover{transform:translateY(-3px)}
+  .v-cards .pic{height:170px;border-bottom:1px solid var(--m-line);overflow:hidden;background:var(--m-desk)}
+  .v-cards .pic :global(img){display:block;width:100%;height:100%;object-fit:cover}
+  .v-cards .tx{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px}
+  .v-cards .kind{font:12px var(--mono);opacity:.65;margin-top:4px}
+
+  /* Pinboard (index cards) */
+  .v-pins{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:36px 26px;padding-top:10px}
+  .v-pins .c{display:flex;flex-direction:column;gap:6px;min-height:176px;padding:24px 18px 16px;text-decoration:none;color:inherit;transform:rotate(var(--tilt));transition:transform .25s, box-shadow .25s}
+  .v-pins .c:hover{transform:rotate(0deg) translateY(-6px);box-shadow:10px 12px 0 var(--m-shadow)}
+  .v-pins .t{font-size:19px}
+  .v-pins .stamp{margin-top:auto;display:flex;justify-content:space-between;font:12px var(--mono);opacity:.65}
+
+  @media (max-width:760px){
+    .head{grid-template-columns:1fr}
+    .views{justify-self:start}
+    .rows > li{grid-template-columns:90px minmax(0,1fr)}
     .thumb{grid-column:2}
   }
-  @media (max-width:600px){
-    .page{padding:32px 20px 36px}
-    h1{font-size:38px}
-    .list > li{grid-template-columns:1fr;gap:4px}
+  @media (max-width:560px){
+    h1{font-size:40px}
+    .v-list{padding:6px 20px 16px}
+    .rows > li{grid-template-columns:1fr;gap:4px}
     .when{flex-direction:row;gap:8px;padding-top:0}
-    .thumb{grid-column:1;width:100%}
-    .thumb :global(img){width:100%;height:160px}
+    .thumb{grid-column:1;width:100%} .thumb :global(img){width:100%;height:160px}
+    .v-pins .c{transform:none}
   }
+  @media (prefers-reduced-motion:reduce){ .v-cards .c,.v-pins .c{transition:none} }
 </style>

@@ -11,37 +11,89 @@ export async function getStaticPaths() {
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 const { post } = Astro.props;
-const { Content } = await render(post);
-const date = post.data.pubDate.toISOString().slice(0, 10);
+const { Content, headings } = await render(post);
+// Reader layout: plain page, sticky contents, progress line, reading time, footnote previews.
+const date = post.data.pubDate.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const words = (post.body ?? "").split(/\s+/).filter(Boolean).length;
+const mins = Math.max(1, Math.round(words / 230));
+const toc = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== "footnote-label");
 ---
-<Base title={post.data.title} description={post.data.description}>
+<Base title={post.data.title} description={post.data.description} bodyClass="reader">
+  <div class="progress" id="progress" aria-hidden="true"></div>
   <TopBar />
-  <main class="wrap">
-    <article class="card page">
-      <p class="date">{date}</p>
-      <h1>{post.data.title}</h1>
+  <main class="layout">
+    <aside class="side">
+      {toc.length > 1 && (
+        <nav class="toc" aria-label="Contents">
+          <b>Contents</b>
+          {toc.map((h) => <a href={`#${h.slug}`} class={`d${h.depth}`} data-slug={h.slug}>{h.text}</a>)}
+        </nav>
+      )}
+    </aside>
+    <article class="read">
+      <p class="date">{date} · {mins} min read</p>
+      <h1>{post.data.title}{post.data.draft ? " (draft)" : ""}</h1>
       <p class="lede">{post.data.description}</p>
-      {post.data.cover && <Image class="cover" src={post.data.cover} alt={post.data.coverAlt} width={1360} />}
+      {post.data.cover && <Image class="cover" src={post.data.cover} alt={post.data.coverAlt} width={1400} />}
       <div class="prose"><Content /></div>
       <p class="back"><a href={u("/blog/")}>← All posts</a></p>
     </article>
+    <div class="side" aria-hidden="true"></div>
   </main>
   <Footer />
 </Base>
+<script>
+  // Progress line
+  const bar = document.getElementById("progress");
+  const onScroll = () => { const m = document.documentElement.scrollHeight - innerHeight; if (bar) bar.style.transform = `scaleX(${m > 0 ? scrollY / m : 0})`; };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  // Sticky contents: mark the section being read
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".toc a")];
+  if (links.length) {
+    const heads = links.map((a) => document.getElementById(a.dataset.slug!)).filter(Boolean) as HTMLElement[];
+    const mark = () => { let cur = 0; heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) cur = i; }); links.forEach((a, i) => a.classList.toggle("on", i === cur)); };
+    addEventListener("scroll", mark, { passive: true }); mark();
+  }
+
+  // Footnote previews: hover or focus a footnote number to read it in place
+  const tip = document.createElement("div"); tip.className = "fn-tip"; tip.hidden = true; document.body.appendChild(tip);
+  document.querySelectorAll<HTMLAnchorElement>("a[data-footnote-ref]").forEach((ref) => {
+    const li = document.getElementById(decodeURIComponent(ref.hash.slice(1))); if (!li) return;
+    const show = () => {
+      const c = li.cloneNode(true) as HTMLElement; c.querySelectorAll("[data-footnote-backref]").forEach((x) => x.remove());
+      tip.innerHTML = c.innerHTML; tip.hidden = false;
+      const r = ref.getBoundingClientRect(), w = Math.min(320, innerWidth - 24);
+      tip.style.width = w + "px"; tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left - 20)) + "px";
+      tip.style.top = (scrollY + r.top - tip.offsetHeight - 10) + "px";
+    };
+    const hide = () => { tip.hidden = true; };
+    ref.addEventListener("mouseenter", show); ref.addEventListener("focus", show);
+    ref.addEventListener("mouseleave", hide); ref.addEventListener("blur", hide);
+  });
+</script>
 <style>
-  .wrap{padding:44px 16px 36px}
-  .page{max-width:760px;margin:0 auto;padding:44px 48px 48px}
-  .date{font-family:var(--mono);font-size:13px;margin:0 0 12px;opacity:.7}
-  h1{font-family:var(--serif-title);font-size:38px;line-height:1.15;font-weight:400;margin:0;text-wrap:balance}
-  .page :global(.cover){display:block;width:100%;height:auto;margin:28px 0 0;border:1px solid var(--m-line)}
-  .lede{font-family:var(--serif);font-size:20px;line-height:1.5;margin:14px 0 0;opacity:.7}
-  .prose{font-family:var(--serif);font-size:19px;line-height:1.65;max-width:68ch;margin-top:32px;overflow-wrap:break-word}
-  .prose :global(h2),.prose :global(h3){font-family:var(--serif-title);font-weight:400;line-height:1.25;text-wrap:balance}
-  .prose :global(h2){font-size:27px;margin:2em 0 .5em}
+  :global(body.reader){background:var(--m-win)}
+  .progress{position:fixed;left:0;right:0;top:0;height:3px;background:var(--m-accent);transform-origin:left;transform:scaleX(0);z-index:50}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,700px) minmax(0,1fr);gap:40px;padding:56px 24px 40px}
+  .side{min-width:0}
+  .toc{position:sticky;top:40px;display:flex;flex-direction:column;gap:7px;max-width:210px;margin-left:auto;font-family:var(--mono);font-size:13px;line-height:1.35}
+  .toc b{font-family:var(--ui);font-weight:400;font-size:13px;opacity:.7;margin-bottom:2px}
+  .toc a{text-decoration:none;opacity:.65;border-left:2px solid transparent;padding-left:9px}
+  .toc a.d3{padding-left:20px;font-size:12px}
+  .toc a:hover{opacity:1}
+  .toc a.on{opacity:1;border-left-color:var(--m-accent)}
+  .date{font-family:var(--mono);font-size:13px;margin:0 0 14px;opacity:.7}
+  h1{font-family:var(--serif-title);font-size:44px;line-height:1.12;font-weight:400;margin:0;text-wrap:balance}
+  .lede{font-family:var(--serif);font-size:21px;line-height:1.5;margin:16px 0 0;opacity:.72}
+  .read :global(.cover){display:block;width:100%;height:auto;margin:30px 0 0;border:1px solid color-mix(in srgb,var(--m-line) 35%,transparent)}
+  .prose{font-family:var(--serif);font-size:20px;line-height:1.68;margin-top:36px;overflow-wrap:break-word}
+  .prose :global(h2),.prose :global(h3){font-family:var(--serif-title);font-weight:400;line-height:1.25;text-wrap:balance;scroll-margin-top:24px}
+  .prose :global(h2){font-size:28px;margin:2em 0 .5em}
   .prose :global(h3){font-size:22px;margin:1.6em 0 .4em}
   .prose :global(p){margin:0 0 1.1em}
   .prose :global(a){color:var(--m-ink);text-decoration:underline}
-  .prose :global(code){font-family:var(--mono);font-size:.88em;padding:1px 5px;background:color-mix(in srgb,var(--m-line) 9%,transparent);border-radius:2px}
+  .prose :global(code){font-family:var(--mono);font-size:.86em;padding:1px 5px;background:color-mix(in srgb,var(--m-line) 9%,transparent);border-radius:2px}
   .prose :global(pre){font-family:var(--mono);font-size:15px;line-height:1.5;padding:14px 16px;border:1px solid var(--m-line);overflow-x:auto;margin:0 0 1.3em;background:color-mix(in srgb,var(--m-line) 5%,var(--m-win))!important}
   .prose :global(pre code){padding:0;background:none;font-size:inherit}
   .prose :global(blockquote){margin:0 0 1.2em;padding:0 0 0 18px;border-left:3px solid var(--m-accent);font-style:italic}
@@ -54,22 +106,29 @@ const date = post.data.pubDate.toISOString().slice(0, 10);
   .prose :global(th),.prose :global(td){text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--m-line) 25%,transparent)}
   .prose :global(th){font-weight:700;border-bottom:1.5px solid var(--m-line);white-space:nowrap}
   .prose :global(td:last-child),.prose :global(th:last-child){padding-right:0}
-  /* figures: picture with a small caption, either <figure>/<figcaption> or an image followed by an italic line */
+  /* figures: <figure>/<figcaption>, or an image with an italic line under it (same or next paragraph) */
   .prose :global(figure){margin:1.8em 0}
   .prose :global(figure img),.prose :global(p > img){display:block;border:1px solid color-mix(in srgb,var(--m-line) 35%,transparent)}
-  .prose :global(figcaption),.prose :global(p:has(> img) + p > em:only-child){display:block;font-family:var(--mono);font-size:13px;line-height:1.45;opacity:.75;margin-top:8px;font-style:normal}
+  .prose :global(figcaption),.prose :global(p > img + em),.prose :global(p:has(> img) + p > em:only-child){display:block;font-family:var(--mono);font-size:13px;line-height:1.45;opacity:.75;margin-top:8px;font-style:normal}
   /* footnotes, used for sources and credits */
   .prose :global(sup a){text-decoration:none;font-family:var(--mono);font-size:.7em;padding:0 1px;color:var(--m-ink)}
-  .prose :global(.footnotes){margin-top:2.6em;padding-top:1em;border-top:1px solid color-mix(in srgb,var(--m-line) 30%,transparent);font-size:15.5px;line-height:1.55;opacity:.85}
+  .prose :global(.footnotes){margin-top:2.6em;padding-top:1em;border-top:1px solid color-mix(in srgb,var(--m-line) 30%,transparent);font-size:16px;line-height:1.55;opacity:.85}
   .prose :global(.footnotes ol){padding-left:1.2em}
   .prose :global(.sr-only){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .prose :global(hr){border:0;text-align:center;margin:2.2em 0}
   .prose :global(hr)::after{content:"· · ·";letter-spacing:.5em;opacity:.6}
-  .back{font-family:var(--ui);font-size:14px;margin:40px 0 0}
+  :global(.fn-tip){position:absolute;z-index:60;padding:10px 13px;background:var(--m-win);color:var(--m-text);border:1px solid var(--m-line);box-shadow:4px 4px 0 var(--m-shadow);font:15px/1.5 var(--serif)}
+  :global(.fn-tip p){margin:0}
+  .back{font-family:var(--ui);font-size:14px;margin:44px 0 0}
   .back a{text-decoration:none;border-bottom:1px solid currentColor}
+  @media (max-width:1100px){
+    .layout{grid-template-columns:minmax(0,700px);justify-content:center;gap:0}
+    .side{display:none}
+  }
   @media (max-width:600px){
-    .page{padding:32px 20px 36px}
-    h1{font-size:30px}
-    .prose{font-size:18px}
+    .layout{padding:34px 20px 30px}
+    h1{font-size:32px}
+    .lede{font-size:19px}
+    .prose{font-size:18.5px}
   }
 </style>
