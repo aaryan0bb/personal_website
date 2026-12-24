@@ -14,8 +14,11 @@ My personal site: a small desktop you can poke at, and a blog. Built with [Astro
   pubDate: 2027-01-05
   tags: [rl]
   draft: false
+  cover: ./my-post.png      # optional picture, next to the file
+  coverAlt: What the picture shows
   ---
   ```
+  Tags become the clickable categories on the blog page.
   Drafts (`draft: true`) show in `npm run dev` and never on the live site.
 - **The desktop itself:** `src/scripts/desktop.js` and `src/styles/desktop.css`
 - **Colours (the three presets):** `src/styles/presets.css`
