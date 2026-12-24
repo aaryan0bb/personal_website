@@ -1,0 +1,41 @@
+---
+import "../styles/presets.css";
+import { SITE } from "../site.config";
+import { u } from "../lib/url";
+
+interface Props { title?: string; description?: string; bodyClass?: string; }
+const { title, description = SITE.description, bodyClass = "" } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.name}` : SITE.name;
+const base = import.meta.env.BASE_URL;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? SITE.url).toString();
+const ogImage = new URL(u("/og.png"), Astro.site ?? SITE.url).toString();
+---
+<!doctype html>
+<html lang="en" data-base={base}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={u("/favicon.svg")} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} · Blog`} href={u("/rss.xml")} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Inconsolata:wght@400;600;700&family=Young+Serif&family=Caveat:wght@500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
+    <script is:inline>
+      // Apply the visitor's chosen preset before first paint, so there is no colour flash.
+      try { var p = localStorage.getItem("ag-preset"); if (p) document.documentElement.dataset.preset = p; } catch (e) {}
+    </script>
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <slot />
+  </body>
+</html>

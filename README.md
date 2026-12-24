@@ -1,0 +1,33 @@
+# aaryangoyal.com
+
+My personal site: a small desktop you can poke at, and a blog. Built with [Astro](https://astro.build), hosted on GitHub Pages.
+
+## Change things
+
+- **Words, links, sticky note, widgets:** `src/site.config.ts`
+- **A new blog post:** add `src/content/blog/my-post.md` with this frontmatter, then push. The file name becomes the URL (`/blog/my-post/`).
+
+  ```md
+  ---
+  title: My post
+  description: One line about it.
+  pubDate: 2027-01-05
+  tags: [rl]
+  draft: false
+  ---
+  ```
+  Drafts (`draft: true`) show in `npm run dev` and never on the live site.
+- **The desktop itself:** `src/scripts/desktop.js` and `src/styles/desktop.css`
+- **Colours (the three presets):** `src/styles/presets.css`
+
+## Run it
+
+```sh
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # writes dist/
+```
+
+Every push to `main` deploys through `.github/workflows/deploy.yml`.
+
+Credits are in `THIRD_PARTY_NOTICES.md`.
