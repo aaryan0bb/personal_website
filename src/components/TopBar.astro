@@ -1,0 +1,15 @@
+---
+import { SITE } from "../site.config";
+import { u } from "../lib/url";
+---
+<header class="topbar">
+  <a href={u("/")}>{SITE.name}</a>
+  <a href={u("/blog/")}>Blog</a>
+</header>
+<style>
+  .topbar{display:flex;align-items:center;gap:20px;height:28px;padding:0 16px;background:var(--m-bar);color:var(--m-bartext);
+    border-bottom:1px solid var(--m-line);font-family:var(--ui);font-size:14px}
+  .topbar a{text-decoration:none}
+  .topbar a:first-child{font-weight:600}
+  .topbar a:hover{text-decoration:underline}
+</style>

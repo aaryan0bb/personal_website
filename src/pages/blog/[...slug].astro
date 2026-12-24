@@ -1,0 +1,55 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import TopBar from "../../components/TopBar.astro";
+import Footer from "../../components/Footer.astro";
+import { u } from "../../lib/url";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("blog", ({ data }) => import.meta.env.DEV || !data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = post.data.pubDate.toISOString().slice(0, 10);
+---
+<Base title={post.data.title} description={post.data.description}>
+  <TopBar />
+  <main class="wrap">
+    <article class="card page">
+      <p class="date">{date}</p>
+      <h1>{post.data.title}</h1>
+      <p class="lede">{post.data.description}</p>
+      <div class="prose"><Content /></div>
+      <p class="back"><a href={u("/blog/")}>← All posts</a></p>
+    </article>
+  </main>
+  <Footer />
+</Base>
+<style>
+  .wrap{padding:44px 16px 36px}
+  .page{max-width:760px;margin:0 auto;padding:44px 48px 48px}
+  .date{font-family:var(--mono);font-size:13px;margin:0 0 12px;opacity:.7}
+  h1{font-family:var(--serif-title);font-size:38px;line-height:1.15;font-weight:400;margin:0;text-wrap:balance}
+  .lede{font-family:var(--serif);font-size:20px;line-height:1.5;margin:14px 0 0;opacity:.7}
+  .prose{font-family:var(--serif);font-size:19px;line-height:1.65;max-width:68ch;margin-top:32px;overflow-wrap:break-word}
+  .prose :global(h2),.prose :global(h3){font-family:var(--serif-title);font-weight:400;line-height:1.25;text-wrap:balance}
+  .prose :global(h2){font-size:27px;margin:2em 0 .5em}
+  .prose :global(h3){font-size:22px;margin:1.6em 0 .4em}
+  .prose :global(p){margin:0 0 1.1em}
+  .prose :global(a){color:var(--m-ink);text-decoration:underline}
+  .prose :global(code){font-family:var(--mono);font-size:.88em;padding:1px 5px;background:color-mix(in srgb,var(--m-line) 9%,transparent);border-radius:2px}
+  .prose :global(pre){font-family:var(--mono);font-size:15px;line-height:1.5;padding:14px 16px;border:1px solid var(--m-line);overflow-x:auto;margin:0 0 1.3em;background:color-mix(in srgb,var(--m-line) 5%,var(--m-win))!important}
+  .prose :global(pre code){padding:0;background:none;font-size:inherit}
+  .prose :global(blockquote){margin:0 0 1.2em;padding:0 0 0 18px;border-left:3px solid var(--m-accent);font-style:italic}
+  .prose :global(blockquote p){margin:0}
+  .prose :global(img){max-width:100%;height:auto}
+  .prose :global(ul),.prose :global(ol){padding-left:1.4em;margin:0 0 1.1em}
+  .back{font-family:var(--ui);font-size:14px;margin:40px 0 0}
+  .back a{text-decoration:none;border-bottom:1px solid currentColor}
+  @media (max-width:600px){
+    .page{padding:32px 20px 36px}
+    h1{font-size:30px}
+    .prose{font-size:18px}
+  }
+</style>

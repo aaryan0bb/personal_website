@@ -1,0 +1,17 @@
+---
+import { SITE } from "../site.config";
+import { u } from "../lib/url";
+---
+<footer class="foot">
+  <div class="links">
+    <a href={`mailto:${SITE.email}`}>Email</a>
+    <a href={SITE.linkedin}>LinkedIn</a>
+    <a href={SITE.github}>GitHub</a>
+    <a href={u("/rss.xml")}>RSS</a>
+  </div>
+  <p>{SITE.email}</p>
+</footer>
+<style>
+  .foot{max-width:792px;margin:0 auto;padding:8px 16px 48px;color:var(--m-text)}
+  .foot p{margin:10px 0 0;font-family:var(--mono);font-size:13px;opacity:.7}
+</style>
