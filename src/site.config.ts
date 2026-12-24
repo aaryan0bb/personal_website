@@ -5,8 +5,7 @@ export const SITE = {
   description: "Engineer working on post-training and RL environments. Based in Delhi.",
   tagline: "Engineer working on post-training and RL environments",
   city: "Based in Delhi, India",
-  // TODO(aaryan): confirm which address to show. hello@aaryangoyal.com needs email forwarding set up first.
-  email: "hello@aaryangoyal.com",
+  email: "aaryangoel2002@gmail.com",
   linkedin: "https://www.linkedin.com/in/aaryan-goyal-660775210/",
   github: "https://github.com/aaryan0bb",
   // Shown in the main window. One plain line per item, Ben style.
