@@ -33,7 +33,7 @@ const ogImage = new URL(u("/og.png"), Astro.site ?? SITE.url).toString();
       // Always use https on the real domain (a fallback in case the host has not redirected yet).
       if (location.protocol === "http:" && /aaryangoyal\.com$/.test(location.hostname)) location.replace("https://" + location.host + location.pathname + location.search + location.hash);
       // Apply the visitor's chosen preset before first paint, so there is no colour flash.
-      try { var p = localStorage.getItem("ag-preset"); if (p) document.documentElement.dataset.preset = p; } catch (e) {}
+      try { var p = localStorage.getItem("ag-preset"); if (p === "zine" || p === "quiet") document.documentElement.dataset.preset = p; } catch (e) {}
     </script>
     <slot name="head" />
   </head>

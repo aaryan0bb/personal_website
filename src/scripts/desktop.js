@@ -1,4 +1,4 @@
-// The homepage desktop: windows, icons, sounds, the desk pet, and three wallpapers.
+// The homepage desktop: windows, icons, sounds, the desk pet, and the wallpaper (a bonsai on a windblown dune).
 // Click sound: Henry Heffernan's mouse samples (MIT, © 2024 Henry Heffernan).
 
 const CFG = JSON.parse(document.getElementById("cfg").textContent);
@@ -39,23 +39,23 @@ $("trash").innerHTML = `${svgPx(PX.trash, 2)}<span>Trash</span>`;
 $("logo").innerHTML = svgPx(PX.logo, 2);
 $("bootglyph").innerHTML = svgPx(PX.petA, 5);
 
-// ---------- presets (colours) and wallpapers, chosen by the visitor ----------
+// ---------- colour presets, chosen by the visitor in Special → Desktop… ----------
 const PRESETS = [
   { id: "zine", name: "Lab notebook" },
   { id: "quiet", name: "Quiet signature" },
-  { id: "ben", name: "Ben, but mine" },
 ];
-const COL = { ink: "#2F4FA8", paper: "#F2ECDD", dim: "#C9CDE1" };
+const COL = { ink: "#2F4FA8", paper: "#F2ECDD", dim: "#C9CDE1", lines: 0.3 };
 function readColours() {
   const cs = getComputedStyle(document.documentElement);
   COL.ink = cs.getPropertyValue("--m-ink").trim() || COL.ink;
   COL.paper = cs.getPropertyValue("--m-desk").trim() || COL.paper;
   COL.dim = cs.getPropertyValue("--m-dim").trim() || COL.dim;
+  COL.lines = parseFloat(cs.getPropertyValue("--m-lines")) || COL.lines;
 }
 function applyPreset(id, save = true) {
   if (!PRESETS.some((p) => p.id === id)) id = SITE.defaultPreset;
   document.documentElement.dataset.preset = id; if (save) store.set("ag-preset", id);
-  readColours(); if (cur && cur.init && W > 1) cur.init(); dirty = true;
+  readColours(); dirty = true;
 }
 
 // ---------- sound ----------
@@ -118,8 +118,7 @@ const WIN = {
   github: { t: "GitHub", w: 290, body: `<span>${esc(SITE.github.replace(/^https?:\/\//, ""))}</span><ul>${SITE.workingOn.filter((w) => w.href.includes("github.com")).map((w) => `<li>${esc(w.name)}</li>`).join("")}<li>this website</li></ul><div class="btns"><a href="${esc(SITE.github)}" target="_blank" rel="noopener">Open</a></div>` },
   blog: { t: "Blog", w: 330, body: `${postsList}<div class="btns"><a href="${BASE}/blog/">All posts</a></div>` },
   trash: { t: "Trash", w: 280, body: `<span>3 items</span><ul><li>first-bio-draft.txt</li><li>synergy.doc</li><li>my-2019-portfolio.html</li></ul>` },
-  settings: { t: "Desktop", w: 340, body: `<b>Wallpaper</b><div class="btns"><button data-bg="topo">Topographic you</button><button data-bg="sand">Falling sand</button><button data-bg="bonsai">Bonsai</button></div>
-    <b>Colours</b><div class="btns">${PRESETS.map((p) => `<button data-preset="${p.id}">${p.name}</button>`).join("")}</div>
+  settings: { t: "Desktop", w: 300, body: `<b>Colours</b><div class="btns">${PRESETS.map((p) => `<button data-preset="${p.id}">${p.name}</button>`).join("")}</div>
     <span class="note">Your choice is remembered on this computer.</span><div class="btns"><button data-close>Done</button></div>` },
   about: { t: "About this desktop", w: 320, body: `<span>Aaryan OS 0.1</span><dl><dt>Click</dt><dd>Henry Heffernan's samples (MIT)</dd><dt>Ideas</dt><dd>Ben Richardson, Cyan Banister, scott.is, lok.computer</dd><dt>Weather</dt><dd>Open-Meteo</dd><dt>Made</dt><dd>in Delhi, with Astro</dd></dl>` },
 };
@@ -152,7 +151,6 @@ function wireWin(el) {
   tb.addEventListener("pointermove", (e) => { if (!drag) return; el.style.left = Math.max(-el.offsetWidth + 60, Math.min(layer.clientWidth - 60, ox + e.clientX - sx)) + "px"; el.style.top = Math.max(0, Math.min(layer.clientHeight - 36, oy + e.clientY - sy)) + "px"; dirty = true; });
   const end = () => { if (drag && cur && cur.walls) cur.walls(); drag = false; }; tb.addEventListener("pointerup", end); tb.addEventListener("pointercancel", end);
   el.querySelector(".x").addEventListener("click", () => closeWin(el));
-  el.querySelectorAll("[data-bg]").forEach((b) => b.addEventListener("click", () => selectBg(b.dataset.bg)));
   el.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
   el.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => closeWin(el)));
   el.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => {
@@ -223,100 +221,106 @@ mac.addEventListener("pointermove", (e) => { const p = local(e); ptr.x = p.x; pt
 mac.addEventListener("pointerleave", () => { ptr.inside = false; ptr.down = false; dirty = true; });
 mac.addEventListener("pointerdown", (e) => { const p = local(e), onUi = e.target.closest(UI); ptr.last = performance.now(); if (!onUi) ptr.down = true; if (cur && cur.down) cur.down(p.x, p.y, onUi); dirty = true; });
 window.addEventListener("pointerup", () => { ptr.down = false; });
-function focusPoint(t) { const idle = touchOnly || !ptr.inside || t - ptr.last > 4000; if (!idle) return { x: ptr.x, y: ptr.y, idle: false }; return { x: W * (0.66 + 0.16 * Math.sin(t / 3100)), y: H * (0.45 + 0.22 * Math.sin(t / 2300 + 1)), idle: true }; }
 function winRects() { const c = cv.getBoundingClientRect(); return [...layer.querySelectorAll(".win")].filter((w) => w.style.visibility !== "hidden").map((w) => { const r = w.getBoundingClientRect(); return { x: r.left - c.left, y: r.top - c.top, w: r.width, h: r.height }; }); }
 function hexRGB(h) { if (!h.startsWith("#")) return [0, 0, 0]; return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function mixRGB(a, b, t) { const A = hexRGB(a), B = hexRGB(b); return A.map((v, i) => Math.round(v + (B[i] - v) * t)); }
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function deskDots(step = 14) { ctx.fillStyle = COL.paper; ctx.fillRect(0, 0, W, H); ctx.fillStyle = COL.dim; for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
 
-// Your photo, read back as brightness (1 = white), placed on the right of the desk.
-const photo = new Image(); photo.src = `${BASE}/portrait.jpg`;
-function portrait(w, h) {
-  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
-  g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
-  if (photo.complete && photo.naturalWidth) { const s = h * 1.02, cx = w * (W < 700 ? 0.5 : 0.7); g.drawImage(photo, cx - s / 2, h - s, s, s); }
-  const d = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h); for (let i = 0; i < w * h; i++) L[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255; return L;
-}
+// ---------- the wallpaper: a bonsai on a windblown dune, with faint ripple lines behind ----------
+// The tree does not age. It is always the same tree, and its height is a share of the desktop's height.
+const TREE_SHARE = 0.38;
 
-// ---------- the three wallpapers ----------
-const BGS = [
-  { id: "topo", name: "Topographic you",
-    init() {
-      const g = 4; this.g = g; const gw = Math.ceil(W / g) + 1, gh = Math.ceil(H / g) + 1; let L = portrait(gw, gh);
-      for (let pass = 0; pass < 3; pass++) { const N = new Float32Array(gw * gh); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { let s = 0, n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < gw && Y < gh) { s += L[Y * gw + X]; n++; } } N[y * gw + x] = s / n; } L = N; }
-      const segs = [], idx = [], lerp = (a, b, v) => (v - a) / (b - a || 1e-6);
-      for (let li = 0; li < 14; li++) { const lv = 0.06 + (li + 1) * 0.062;
-        for (let y = 0; y < gh - 1; y++) for (let x = 0; x < gw - 1; x++) {
-          const a = L[y * gw + x], b = L[y * gw + x + 1], c = L[(y + 1) * gw + x + 1], d = L[(y + 1) * gw + x];
-          const code = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0); if (code === 0 || code === 15) continue;
-          const T = [x + lerp(a, b, lv), y], R = [x + 1, y + lerp(b, c, lv)], B = [x + lerp(d, c, lv), y + 1], Lf = [x, y + lerp(a, d, lv)];
-          const P = { 1: [[Lf, B]], 2: [[B, R]], 3: [[Lf, R]], 4: [[T, R]], 5: [[Lf, T], [B, R]], 6: [[T, B]], 7: [[Lf, T]], 8: [[Lf, T]], 9: [[T, B]], 10: [[T, R], [Lf, B]], 11: [[T, R]], 12: [[Lf, R]], 13: [[B, R]], 14: [[Lf, B]] }[code];
-          for (const [p, q] of P) { segs.push(p[0] * g, p[1] * g, q[0] * g, q[1] * g); idx.push(li % 4 === 3 ? 1 : 0); }
-        } }
-      this.segs = new Float32Array(segs); this.idx = idx;
-    },
-    draw(t) {
-      ctx.fillStyle = COL.paper; ctx.fillRect(0, 0, W, H);
-      const live = ptr.inside && t - ptr.last < 4000 && !quietOn, f = live ? { x: ptr.x, y: ptr.y } : null, R = 130, S = this.segs;
-      const disp = (x, y) => { if (!f) return [x, y]; const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy); if (d >= R || d < 0.01) return [x, y]; const k = (1 - d / R) ** 2 * 22; return [x + (dx / d) * k, y + (dy / d) * k]; };
-      for (const heavy of [0, 1]) { ctx.beginPath(); for (let i = 0; i < S.length; i += 4) { if (this.idx[i / 4] !== heavy) continue; const [x1, y1] = disp(S[i], S[i + 1]), [x2, y2] = disp(S[i + 2], S[i + 3]); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); }
-        ctx.strokeStyle = COL.ink; ctx.lineWidth = heavy ? 1.6 : 0.8; ctx.globalAlpha = heavy ? 1 : 0.8; ctx.stroke(); }
-      ctx.globalAlpha = 1;
-    },
-    needsFrame(t) { return ptr.inside && t - ptr.last < 4100; } },
+// Ripple lines: calm horizontal lines. The cursor sends a ripple through them; now and then a drop lands in open space.
+const ripples = {
+  list: [], lastPoke: 0, lastDrop: 0,
+  poke(x, y, A, t = performance.now()) { if (A < 6 && t - this.lastPoke < 380) return; this.lastPoke = t; this.list.push({ x, y, t0: t, A }); if (this.list.length > 12) this.list.shift(); },
+  dropInOpenSpace(t, surfaceAt) { const wins = winRects(); for (let k = 0; k < 12; k++) { const x = W * (0.05 + Math.random() * 0.9), y = H * (0.06 + Math.random() * 0.6);
+      if (y > surfaceAt(x) - 50 || wins.some((r) => x > r.x - 40 && x < r.x + r.w + 40 && y > r.y - 40 && y < r.y + r.h + 40)) continue; this.poke(x, y, 5, t); return; } },
+  draw(t) {
+    this.list = this.list.filter((r) => t - r.t0 < 6500); const R = this.list;
+    const yAt = (x, y0) => { let dy = 0; for (const r of R) { const age = (t - r.t0) / 1000, q = Math.hypot(x - r.x, y0 - r.y) - 95 * age; if (q > -60 && q < 60) dy += r.A * Math.exp(-(q * q) / 1800) * Math.sin(q / 9) * Math.exp(-age / 2.2); } return y0 + dy; };
+    ctx.save(); ctx.globalAlpha = COL.lines; ctx.strokeStyle = COL.ink; ctx.lineWidth = 0.9; ctx.beginPath();
+    for (let y0 = 10.5; y0 < H; y0 += 14) { if (!R.length) { ctx.moveTo(0, y0); ctx.lineTo(W, y0); continue; } for (let x = 0; x <= W + 6; x += 6) { const y = yAt(x, y0); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } }
+    ctx.stroke(); ctx.restore();
+  },
+};
 
-  { id: "sand", name: "Falling sand",
-    init() {
-      const cs = 3; this.cs = cs; this.gw = Math.ceil(W / cs); this.gh = Math.ceil(H / cs); this.g = new Uint8Array(this.gw * this.gh);
-      for (let x = 0; x < this.gw; x++) { const h = Math.floor(6 + 4 * Math.sin(x / 17) + 3 * Math.sin(x / 7)); for (let y = this.gh - h; y < this.gh; y++) this.g[y * this.gw + x] = 1; }
-      this.walls(); this.img = document.createElement("canvas"); this.img.width = this.gw; this.img.height = this.gh; this.ix = this.img.getContext("2d"); this.imd = this.ix.createImageData(this.gw, this.gh); this.awake = true;
-    },
-    walls() { if (!this.g) return; for (let i = 0; i < this.g.length; i++) if (this.g[i] === 2) this.g[i] = 0;
-      for (const r of winRects()) { const x0 = Math.max(0, Math.floor(r.x / this.cs)), x1 = Math.min(this.gw - 1, Math.floor((r.x + r.w) / this.cs)), y0 = Math.max(0, Math.floor(r.y / this.cs)), y1 = Math.min(this.gh - 1, Math.floor((r.y + r.h) / this.cs));
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (this.g[y * this.gw + x] === 0) this.g[y * this.gw + x] = 2; } this.awake = true; },
-    down(x, y, onUi) { if (!onUi) this.awake = true; }, move() { if (ptr.down) this.awake = true; },
-    step() { const g = this.g, w = this.gw, h = this.gh; let moved = 0;
-      if (ptr.down && ptr.inside) { const cx = Math.floor(ptr.x / this.cs), cy = Math.floor(ptr.y / this.cs); for (let k = 0; k < 14; k++) { const x = cx + Math.round((Math.random() - 0.5) * 7), y = cy + Math.round((Math.random() - 0.5) * 5); if (x >= 0 && y >= 0 && x < w && y < h && g[y * w + x] === 0) { g[y * w + x] = 1; moved++; } } }
-      for (let y = h - 2; y >= 0; y--) { const ltr = (y & 1) === 0; for (let i = 0; i < w; i++) { const x = ltr ? i : w - 1 - i, p = y * w + x; if (g[p] !== 1) continue; const b = p + w;
-        if (g[b] === 0) { g[b] = 1; g[p] = 0; moved++; continue; } const dl = x > 0 && g[b - 1] === 0, dr = x < w - 1 && g[b + 1] === 0;
-        if (dl && dr) { const q = Math.random() < 0.5 ? b - 1 : b + 1; g[q] = 1; g[p] = 0; moved++; } else if (dl) { g[b - 1] = 1; g[p] = 0; moved++; } else if (dr) { g[b + 1] = 1; g[p] = 0; moved++; } } }
-      if (!moved && !ptr.down) this.awake = false; },
-    draw() { if (this.awake) this.step(); const d = this.imd.data, I = hexRGB(COL.ink), P = hexRGB(COL.paper), D = hexRGB(COL.dim), w = this.gw;
-      for (let i = 0; i < this.g.length; i++) { const x = i % w, y = (i / w) | 0, v = this.g[i]; const c = v === 1 ? ((x * 7 + y * 13) % 9 === 0 ? D : I) : (x % 5 === 0 && y % 5 === 0 ? D : P); d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
-      this.ix.putImageData(this.imd, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(this.img, 0, 0, W, H); },
-    needsFrame() { return this.awake || ptr.down; } },
+// The dune: falling-sand grains on a 3 px grid. Wind lifts grains off the top and carries them right;
+// the dune slowly settles back to its own outline, so it never wears away and poured sand drifts back to normal.
+const sand = {
+  cs: 3,
+  init(profile) { const cs = this.cs; this.gw = Math.ceil(W / cs); this.gh = Math.ceil(H / cs); this.g = new Uint8Array(this.gw * this.gh); this.target = new Int16Array(this.gw); this.air = [];
+    this.oc = document.createElement("canvas"); this.oc.width = this.gw; this.oc.height = this.gh; this.ox = this.oc.getContext("2d"); this.imd = this.ox.createImageData(this.gw, this.gh);
+    for (let x = 0; x < this.gw; x++) { const h = Math.max(0, Math.floor(profile(x * cs) / cs)); this.target[x] = h; for (let k = 0; k < h; k++) this.g[(this.gh - 1 - k) * this.gw + x] = 1; } this.awake = true; },
+  walls(rects) { const { g, gw, gh, cs } = this; for (let i = 0; i < g.length; i++) if (g[i] === 2) g[i] = 0;
+    for (const r of rects) { const x0 = Math.max(0, Math.floor(r.x / cs)), x1 = Math.min(gw - 1, Math.floor((r.x + r.w) / cs)), y0 = Math.max(0, Math.floor(r.y / cs)), y1 = Math.min(gh - 1, Math.floor((r.y + r.h) / cs));
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (g[y * gw + x] === 0) g[y * gw + x] = 2; } this.awake = true; },
+  put(xc, yc) { const { g, gw, gh } = this; if (xc < 0 || yc < 0 || xc >= gw || yc >= gh || g[yc * gw + xc] !== 0) return; g[yc * gw + xc] = 1; this.awake = true; },
+  hit(x, y) { const xc = Math.max(0, Math.min(this.gw - 1, Math.floor(x / this.cs))), yc = Math.floor(y / this.cs) + 1; return yc >= this.gh || (yc >= 0 && this.g[yc * this.gw + xc] !== 0); },
+  pour(px, py) { const cx = Math.floor(px / this.cs), cy = Math.floor(py / this.cs); for (let k = 0; k < 14; k++) this.put(cx + Math.round((Math.random() - 0.5) * 7), cy + Math.round((Math.random() - 0.5) * 5)); },
+  step() { if (!this.awake) return; const { g, gw: w, gh: h } = this; let moved = 0;
+    for (let y = h - 2; y >= 0; y--) { const ltr = (y & 1) === 0; for (let i = 0; i < w; i++) { const x = ltr ? i : w - 1 - i, p = y * w + x; if (g[p] !== 1) continue; const b = p + w;
+      if (g[b] === 0) { g[b] = 1; g[p] = 0; moved++; continue; } const dl = x > 0 && g[b - 1] === 0, dr = x < w - 1 && g[b + 1] === 0;
+      if (dl && dr) { g[Math.random() < 0.5 ? b - 1 : b + 1] = 1; g[p] = 0; moved++; } else if (dl) { g[b - 1] = 1; g[p] = 0; moved++; } else if (dr) { g[b + 1] = 1; g[p] = 0; moved++; } } }
+    if (!moved) this.awake = false; },
+  wind(pot) { const { g, gw, gh, cs } = this;
+    for (let k = 0; k < 2 && this.air.length < 36; k++) { const x = (Math.random() * gw) | 0; let y = 0; while (y < gh && g[y * gw + x] === 0) y++;
+      if (y < gh && g[y * gw + x] === 1 && Math.random() < 0.5) { g[y * gw + x] = 0; this.air.push({ x: x * cs, y: y * cs, vx: 0.6 + Math.random() * 1.1, vy: -0.3 - Math.random() * 0.6 }); this.awake = true; } }
+    for (const a of this.air) { a.vy = Math.min(1.2, a.vy + 0.02); a.x += a.vx; a.y += a.vy; if (a.x >= W) a.x -= W; const xc = Math.min(gw - 1, Math.floor(a.x / cs)), yc = Math.floor(a.y / cs);
+      if (yc >= gh - 1 || (yc >= 0 && g[yc * gw + xc] !== 0)) { let yy = Math.min(gh - 1, yc) - 1; while (yy > 0 && g[yy * gw + xc] !== 0) yy--; if (yy >= 0 && g[yy * gw + xc] === 0) g[yy * gw + xc] = 1; a.done = true; this.awake = true; } }
+    this.air = this.air.filter((a) => !a.done);
+    for (let k = 0; k < 14; k++) { const x = (Math.random() * gw) | 0; let y = gh - 1; while (y >= 0 && g[y * gw + x] === 1) y--; const h = gh - 1 - y, T = this.target[x]; // settle back to the outline
+      if (h < T - 1 && y >= 0 && g[y * gw + x] === 0) { g[y * gw + x] = 1; this.awake = true; } else if (h > T + 1) { g[(y + 1) * gw + x] = 0; this.awake = true; } }
+    const x0 = Math.max(0, Math.floor(pot.x / cs)), x1 = Math.min(gw - 1, Math.floor((pot.x + pot.w) / cs)), y1 = Math.floor(pot.y / cs); // keep the pot clean
+    for (let y = Math.max(0, y1 - 12); y < y1; y++) for (let x = x0; x <= x1; x++) { const p = y * gw + x; if (g[p] === 1 && g[p + gw] !== 0) g[p] = 0; } },
+  render() { const d = this.imd.data, g = this.g, w = this.gw, I = mixRGB(COL.ink, COL.paper, 0.5), SP = mixRGB(COL.ink, COL.paper, 0.7);
+    for (let i = 0; i < g.length; i++) { if (g[i] === 1) { const x = i % w, y = (i / w) | 0, c = (x * 7 + y * 13) % 9 === 0 ? SP : I; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; }
+    this.ox.putImageData(this.imd, 0, 0); ctx.imageSmoothingEnabled = false; ctx.drawImage(this.oc, 0, 0, this.gw * this.cs, this.gh * this.cs);
+    if (this.air.length) { ctx.fillStyle = `rgb(${I.join(",")})`; for (const a of this.air) ctx.fillRect(Math.round(a.x), Math.round(a.y), 3, 3); } },
+};
 
-  { id: "bonsai", name: "Bonsai that ages",
-    init() {
-      this.age = Math.max(1, Math.floor((Date.now() - new Date(SITE.launched).getTime()) / 864e5) + 1);
-      const r = rng(2026), age = this.age, D = Math.min(8, 3 + Math.floor(age / 40)), sc = 0.42 + 0.58 * Math.min(1, age / 400); this.D = D;
-      const grow = (len, w, depth) => { const n = { len, w, ang: 0, kids: [], leaf: false }; if (depth >= D || len < 5) { n.leaf = true; n.seed = (r() * 1e6) | 0; return n; } const k = r() < 0.25 ? 3 : 2;
-        for (let i = 0; i < k; i++) { const c = grow(len * (0.7 + r() * 0.12), w * 0.68, depth + 1); c.ang = (k === 2 ? (i ? 1 : -1) : i - 1) * (0.32 + r() * 0.32) + (r() - 0.5) * 0.2; n.kids.push(c); } return n; };
-      this.tree = grow(Math.min(H * 0.24, 170) * sc, Math.max(2, 9 * sc), 0); this.bx = W * (W < 700 ? 0.5 : 0.72); this.by = H - (W < 700 ? 110 : 40); this.fall = []; this.ground = this.ground || []; this.sway = 0;
-    },
-    move(x, y) { if (quietOn) return; if (Math.abs(x - this.bx) < H * 0.45 && y < this.by && y > this.by - H * 0.75) { this.sway = Math.min(1, this.sway + 0.08); if (Math.random() < 0.06 && this.fall.length < 12) this.fall.push({ x, y, vx: (Math.random() - 0.5) * 0.6, vy: 0.4, a: Math.random() * 6 }); } },
-    down(x, y, onUi) { if (!onUi) this.move(x, y); },
-    draw(t) {
-      deskDots(); const c = ctx; c.strokeStyle = COL.ink; c.fillStyle = COL.ink; c.lineCap = "round";
-      c.fillRect(0, this.by + 18, W, 1); c.beginPath(); c.moveTo(this.bx - 46, this.by); c.lineTo(this.bx + 46, this.by); c.lineTo(this.bx + 36, this.by + 18); c.lineTo(this.bx - 36, this.by + 18); c.closePath(); c.fillStyle = COL.paper; c.fill(); c.stroke(); c.fillStyle = COL.ink; c.fillRect(this.bx - 50, this.by - 4, 100, 4);
-      const sw = this.sway, D = this.D;
-      const rec = (n, x, y, a, depth) => { const ang = a + n.ang + (sw ? sw * 0.06 * Math.sin(t / 240 + depth * 0.9) * (depth / D) : 0); const x2 = x + Math.sin(ang) * n.len, y2 = y - Math.cos(ang) * n.len;
-        c.lineWidth = n.w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
-        if (n.leaf) { const rr = rng(n.seed), R = 5 + rr() * 5; for (let k = 0; k < 26; k++) { const q = rr() * 6.283, d = Math.sqrt(rr()) * R; c.fillRect(Math.round(x2 + Math.cos(q) * d), Math.round(y2 + Math.sin(q) * d * 0.8), 2, 2); } }
-        n.kids.forEach((k) => rec(k, x2, y2, ang, depth + 1)); };
-      rec(this.tree, this.bx, this.by - 4, 0, 0);
-      for (const f of this.fall) { f.vy = Math.min(1.1, f.vy + 0.01); f.x += f.vx + Math.sin(t / 300 + f.a) * 0.4; f.y += f.vy; c.fillRect(Math.round(f.x), Math.round(f.y), 3, 2); if (f.y >= this.by + 16) { f.done = true; if (this.ground.length < 80) this.ground.push([f.x, this.by + 16]); } }
-      this.fall = this.fall.filter((f) => !f.done); for (const g of this.ground) c.fillRect(Math.round(g[0]), g[1], 3, 2);
-      this.sway = Math.max(0, this.sway - 0.008);
-      c.font = "12px 'Pixelify Sans', monospace"; c.fillText(`day ${this.age}`, this.bx - 18, Math.min(H - 4, this.by + 34));
-    },
-    needsFrame() { return this.sway > 0 || this.fall.length > 0; } },
-];
-function selectBg(id, save = true) {
-  cur = BGS.find((b) => b.id === id) || BGS.find((b) => b.id === SITE.defaultWallpaper) || BGS[0];
-  if (save) store.set("ag-wallpaper", cur.id); mac.classList.toggle("grab", cur.id === "sand");
-  if (cur.init && W > 1) cur.init(); dirty = true;
-}
+// The bonsai: the same tree every visit (fixed seed), pixel-dot leaves, a pot that sits in the dune.
+// It sways when the cursor moves through it, and the leaves it drops turn into sand where they land.
+const tree = {
+  ps: { w: 92, h: 18 }, sway: 0, fall: [],
+  init(x, potTop, share) { const r = rng(2026), D = 6;
+    const grow = (len, w, depth) => { const n = { len, w, ang: 0, kids: [], leaf: false }; if (depth >= D || len < 5) { n.leaf = true; n.seed = (r() * 1e6) | 0; return n; } const k = r() < 0.25 ? 3 : 2;
+      for (let i = 0; i < k; i++) { const c = grow(len * (0.7 + r() * 0.12), w * 0.68, depth + 1); c.ang = (k === 2 ? (i ? 1 : -1) : i - 1) * (0.32 + r() * 0.32) + (r() - 0.5) * 0.2; n.kids.push(c); } return n; };
+    const root = grow(100, 5.3, 0); let top = 0, left = 0, right = 0;
+    const walk = (n, x, y, a) => { const ang = a + n.ang, x2 = x + Math.sin(ang) * n.len, y2 = y - Math.cos(ang) * n.len; top = Math.min(top, y2 - 12); left = Math.min(left, x2 - 14); right = Math.max(right, x2 + 14); n.kids.forEach((k) => walk(k, x2, y2, ang)); };
+    walk(root, 0, 0, 0); const k = (share * H) / -top, sw = Math.sqrt(k), fit = (n) => { n.len *= k; n.w = Math.max(1, n.w * sw); n.kids.forEach(fit); }; fit(root);
+    this.T = { root, D, top: top * k, left: left * k, right: right * k }; this.x = x; this.y = potTop; this.fall = []; this.sway = 0; },
+  get base() { return this.y - 4; },
+  get potRect() { return { x: this.x - this.ps.w / 2 - 4, y: this.y - 4, w: this.ps.w + 8, h: this.ps.h + 4 }; },
+  move(px, py) { const b = this.base, T = this.T; if (px > this.x + T.left - 30 && px < this.x + T.right + 30 && py < b + 10 && py > b + T.top - 30) {
+    this.sway = Math.min(1, this.sway + 0.08); if (Math.random() < 0.06 && this.fall.length < 12) this.fall.push({ x: px, y: py, vx: (Math.random() - 0.5) * 0.6, vy: 0.4, a: Math.random() * 6 }); } },
+  draw(t) { const c = ctx, T = this.T, x = this.x, y = this.y, { w, h } = this.ps, inset = w * 0.11, sw = this.sway;
+    c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x + w / 2, y); c.lineTo(x + w / 2 - inset, y + h); c.lineTo(x - w / 2 + inset, y + h); c.closePath(); c.fillStyle = COL.paper; c.fill(); c.lineWidth = 1; c.strokeStyle = COL.ink; c.stroke();
+    c.fillStyle = COL.ink; c.fillRect(x - w / 2 - 4, y - 4, w + 8, 4); c.lineCap = "round";
+    const rec = (n, x, y, a, depth) => { const ang = a + n.ang + (sw ? sw * 0.06 * Math.sin(t / 240 + depth * 0.9) * (depth / T.D) : 0), x2 = x + Math.sin(ang) * n.len, y2 = y - Math.cos(ang) * n.len;
+      c.lineWidth = n.w; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke();
+      if (n.leaf) { const rr = rng(n.seed), R = 5 + rr() * 5; for (let k = 0; k < 26; k++) { const q = rr() * 6.283, d = Math.sqrt(rr()) * R; c.fillRect(Math.round(x2 + Math.cos(q) * d), Math.round(y2 + Math.sin(q) * d * 0.8), 2, 2); } }
+      n.kids.forEach((k) => rec(k, x2, y2, ang, depth + 1)); };
+    rec(T.root, x, this.base, 0, 0);
+    for (const f of this.fall) { f.vy = Math.min(1.1, f.vy + 0.01); f.x += f.vx + Math.sin(t / 300 + f.a) * 0.4; f.y += f.vy; c.fillRect(Math.round(f.x), Math.round(f.y), 3, 2);
+      if (sand.hit(f.x, f.y)) { sand.put(Math.floor(f.x / sand.cs), Math.floor(f.y / sand.cs)); f.done = true; } }
+    this.fall = this.fall.filter((f) => !f.done); this.sway = Math.max(0, this.sway - 0.008); },
+};
+
+const wall = {
+  init() { const bx = Math.round(W * (W < 700 ? 0.5 : 0.62)), amp = H * (W < 700 ? 0.11 : 0.15), wid = W * 0.2;
+    this.prof = (x) => 30 + amp * Math.exp(-(((x - bx) / wid) ** 2)) + 6 * Math.sin(x / 53) + 4 * Math.sin(x / 23);
+    const potTop = H - this.prof(bx) - tree.ps.h + 5; let share = TREE_SHARE;
+    if (W < 700) { const m = winRects()[0]; if (m) share = Math.min(TREE_SHARE, Math.max(0.1, (potTop - 4 - (m.y + m.h) - 24) / H)); } // on a phone, fit under the main window
+    sand.init(this.prof); tree.init(bx, potTop, share); this.walls(); this.last = 0; },
+  walls() { sand.walls([...winRects(), tree.potRect]); },
+  draw(t) { ctx.fillStyle = COL.paper; ctx.fillRect(0, 0, W, H);
+    if (!quietOn && t - ripples.lastDrop > 9000) { ripples.lastDrop = t; ripples.dropInOpenSpace(t, (x) => H - this.prof(x)); }
+    ripples.draw(t); if (!quietOn) { sand.wind(tree.potRect); if (ptr.down && ptr.inside) sand.pour(ptr.x, ptr.y); } sand.step(); sand.render(); tree.draw(t); this.last = t; },
+  move(x, y, down, onUi) { if (onUi || quietOn) return; tree.move(x, y); ripples.poke(x, y, 4); },
+  down(x, y, onUi) { if (!onUi && !quietOn) ripples.poke(x, y, 8); },
+  needsFrame(t) { return t - this.last > 30; }, // about 30 frames a second; the loop skips this in Quiet mode
+};
 
 // ---------- start ----------
 function loop(t) {
@@ -327,11 +331,8 @@ readColours();
 applyPreset(store.get("ag-preset", SITE.defaultPreset), false);
 setQuiet(quietOn); drawSnd();
 makeWin("main"); resize();
-selectBg(store.get("ag-wallpaper", SITE.defaultWallpaper), false);
-photo.onload = () => { if (cur && cur.id === "topo") { cur.init(); dirty = true; } };
+cur = wall; mac.classList.add("grab"); wall.init(); dirty = true;
 new ResizeObserver(() => resize()).observe(cv);
-document.fonts && document.fonts.ready.then(() => { if (cur && cur.init) { cur.init(); dirty = true; } });
 let firstVisit = false; try { firstVisit = !sessionStorage.getItem("ag-booted"); sessionStorage.setItem("ag-booted", "1"); } catch (e) {}
 if (firstVisit && !quietOn) boot();
-if (store.get("ag-seen", "") !== "1") { store.set("ag-seen", "1"); if (!matchMedia("(max-width:700px)").matches) setTimeout(() => openWin("settings"), firstVisit ? 1700 : 300); }
 requestAnimationFrame(loop);

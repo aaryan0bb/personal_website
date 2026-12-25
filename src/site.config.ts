@@ -18,9 +18,6 @@ export const SITE = {
     building: "An RL environment for tool use, small enough to run on a laptop budget.",
     shipLog: ["Dec 2026 · this website", "Nov 2026 · bought aaryangoyal.com", "Nov 2026 · apex-agents-rl, stage 0"],
   },
-  // Launch date: the bonsai grows from this day.
-  launched: "2026-12-24",
-  // Defaults a first-time visitor sees (they can change both in Special → Desktop…).
+  // Colours a first-time visitor sees: "zine" (Lab notebook) or "quiet" (Quiet signature). Visitors can switch in Special → Desktop….
   defaultPreset: "zine",
-  defaultWallpaper: "topo",
 };

@@ -1,16 +1,14 @@
-/* The three locked presets. Each sets the colours for the whole site; html[data-preset] picks one.
+/* The two presets (Lab notebook, Quiet signature). Each sets the colours for the whole site; html[data-preset] picks one.
    Default (no attribute) = Lab notebook. */
 :root, html[data-preset="zine"] {
   --m-desk:#F2ECDD; --m-ink:#2F4FA8; --m-win:#FBF7EE; --m-text:#1F2F66; --m-accent:#FF4FA3; --m-line:#2F4FA8;
   --m-bar:#FBF7EE; --m-bartext:#2F4FA8; --m-shadow:#FF4FA3; --m-dim:#C9CDE1; --m-sticky:#FFD1E8; --m-sel:#2F4FA8;
+  --m-lines:.30; /* strength of the wallpaper's ripple lines */
 }
 html[data-preset="quiet"] {
   --m-desk:#8E9BB8; --m-ink:#36415C; --m-win:#E6E6E3; --m-text:#141414; --m-accent:#2E5BE6; --m-line:#4D4D4D;
   --m-bar:#EEEEEB; --m-bartext:#141414; --m-shadow:rgba(0,0,0,.3); --m-dim:#A7B1C7; --m-sticky:#FFF2A8; --m-sel:#2E5BE6;
-}
-html[data-preset="ben"] {
-  --m-desk:#F3F3F1; --m-ink:#141414; --m-win:#FFFFFF; --m-text:#111111; --m-accent:#141414; --m-line:#111111;
-  --m-bar:#FFFFFF; --m-bartext:#111111; --m-shadow:#111111; --m-dim:#C3C3BE; --m-sticky:#FFFFFF; --m-sel:#141414;
+  --m-lines:.20;
 }
 :root{
   --ui:"Pixelify Sans", ui-monospace, monospace;
